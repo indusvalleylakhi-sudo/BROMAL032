@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
+import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, LineChart, Line } from 'recharts';
 
 const industries = [
   'Wholesale Distributors',
@@ -25,23 +25,32 @@ const UserDashboard = () => {
   const [selectedSymbol, setSelectedSymbol] = useState(symbols[0]);
   const [selectedTier, setSelectedTier] = useState(subscriptionTiers[0]);
   const [volumeData, setVolumeData] = useState([]);
+  const [macdData, setMacdData] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
   useEffect(() => {
     setLoading(true);
     setError(null);
-    fetch(`/api/stock/volume?symbol=${selectedSymbol}`)
-      .then(res => res.json())
-      .then(data => {
-        if (data.volume) {
-          setVolumeData(data.volume);
+    Promise.all([
+      fetch(`/api/stock/volume?symbol=${selectedSymbol}`).then(res => res.json()),
+      fetch(`/api/stock/macd?symbol=${selectedSymbol}`).then(res => res.json())
+    ])
+      .then(([volumeRes, macdRes]) => {
+        if (volumeRes.volume) {
+          setVolumeData(volumeRes.volume);
         } else {
           setVolumeData([]);
-          setError(data.error || 'No data');
+          setError(volumeRes.error || 'No volume data');
+        }
+        if (macdRes.macd) {
+          setMacdData(macdRes.macd);
+        } else {
+          setMacdData([]);
+          setError(macdRes.error || 'No MACD data');
         }
       })
-      .catch(e => setError('Failed to fetch volume data'))
+      .catch(e => setError('Failed to fetch stock data'))
       .finally(() => setLoading(false));
   }, [selectedSymbol]);
 
@@ -92,6 +101,25 @@ const UserDashboard = () => {
                         <Tooltip />
                         <Bar dataKey="volume" fill="#8884d8" />
                       </BarChart>
+                    </ResponsiveContainer>
+                  )}
+                </div>
+                <h5 className="card-title mt-4"><i className="fas fa-chart-line me-2 text-warning"></i>MACD Chart for {selectedSymbol}</h5>
+                <div className="bg-light rounded" style={{ height: 400, padding: 16 }}>
+                  {loading ? (
+                    <div>Loading chart...</div>
+                  ) : error ? (
+                    <div className="text-danger">{error}</div>
+                  ) : (
+                    <ResponsiveContainer width="100%" height={350}>
+                      <LineChart data={macdData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
+                        <CartesianGrid strokeDasharray="3 3" />
+                        <XAxis dataKey="date" minTickGap={30} />
+                        <YAxis domain={['auto', 'auto']} />
+                        <Tooltip />
+                        <Line type="monotone" dataKey="macd" stroke="#1976d2" dot={false} strokeWidth={2} />
+                        <Line type="monotone" dataKey="signal" stroke="#ffa726" dot={false} strokeWidth={2} />
+                      </LineChart>
                     </ResponsiveContainer>
                   )}
                 </div>
