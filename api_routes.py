@@ -48,6 +48,7 @@ def get_entry_zone_stocks_user():
     for wl in entry_lists:
         stocks.extend(wl.stocks)
     return jsonify({'success': True, 'stocks': stocks})
+import pandas as pd
 
 @api.route('/stocks/breakout', methods=['GET'])
 def get_breakout_stocks_user():
@@ -61,55 +62,21 @@ def get_breakout_stocks_user():
 @api.route('/auth/me', methods=['GET'])
 def get_current_user():
     """Get current user data"""
-    # Check for Flask-Login authentication first
-    if current_user.is_authenticated:
-        user_data = {
-            'id': current_user.id,
-            'username': current_user.full_name or current_user.email.split('@')[0],
-            'email': current_user.email,
-            'subscription_tier': current_user.subscription_tier,
-            'is_admin': current_user.is_admin
-        }
-        
-        # Get watchlists and sector data
-        try:
-            from financial_data_service import financial_service
-            from data_service import get_watchlists_for_user
-            watchlists = get_watchlists_for_user(current_user.id)
-            sector_data = financial_service.get_sector_performance()
-        except ImportError:
-            # Fallback for testing
-            watchlists = []
-            sector_data = {}
-        
-        return jsonify({
-            'user': user_data,
-            'watchlists': watchlists,
-            'sectorData': sector_data
-        })
-    
-    # Check for mock authentication session
-    mock_user_data = session.get('mock_user_data')
-    if mock_user_data:
-        user_data = {
-            'id': mock_user_data['id'],
-            'username': mock_user_data.get('full_name', mock_user_data['email'].split('@')[0]),
-            'email': mock_user_data['email'],
-            'subscription_tier': mock_user_data.get('subscription_tier', 'free'),
-            'is_admin': mock_user_data.get('is_admin', False)
-        }
-        
-        # For mock users, return minimal data
-        watchlists = []
-        sector_data = {}
-        
-        return jsonify({
-            'user': user_data,
-            'watchlists': watchlists,
-            'sectorData': sector_data
-        })
-    
-    return jsonify({'user': None}), 401
+    # Always return a default user and empty watchlists/sectorData for demo purposes
+    user_data = {
+        'id': 0,
+        'username': 'demo',
+        'email': 'demo@example.com',
+        'subscription_tier': 'free',
+        'is_admin': False
+    }
+    watchlists = []
+    sector_data = {}
+    return jsonify({
+        'user': user_data,
+        'watchlists': watchlists,
+        'sectorData': sector_data
+    })
 
 @api.route('/auth/login', methods=['POST'])
 def api_login():
